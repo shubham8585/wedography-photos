@@ -55,23 +55,30 @@ export default function EventPage() {
     setLoading(false)
   }
 
+  const [uploadProgress, setUploadProgress] = useState({ done: 0, total: 0 })
+
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files
     if (!files || files.length === 0) return
     const token = localStorage.getItem("wp_token")!
     setUploading(true)
+    setUploadProgress({ done: 0, total: files.length })
 
-    const formData = new FormData()
-    formData.append("eventId", id)
-    Array.from(files).forEach(f => formData.append("photos", f))
-
-    await fetch("/api/photos/upload", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-      body: formData,
-    })
+    // Upload one at a time to stay under Vercel's 4.5MB body limit
+    for (let i = 0; i < files.length; i++) {
+      const formData = new FormData()
+      formData.append("eventId", id)
+      formData.append("photos", files[i])
+      await fetch("/api/photos/upload", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      })
+      setUploadProgress({ done: i + 1, total: files.length })
+    }
 
     setUploading(false)
+    setUploadProgress({ done: 0, total: 0 })
     fetchPhotos(token)
     if (fileRef.current) fileRef.current.value = ""
   }
@@ -148,7 +155,7 @@ export default function EventPage() {
                   <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={handleUpload} />
                   <button onClick={() => fileRef.current?.click()} disabled={uploading}
                     className="btn-gold px-5 py-2.5 text-sm disabled:opacity-50">
-                    {uploading ? "Uploading…" : "📤 Upload Photos"}
+                    {uploading ? `Uploading ${uploadProgress.done}/${uploadProgress.total}…` : "📤 Upload Photos"}
                   </button>
                 </>
               )}
