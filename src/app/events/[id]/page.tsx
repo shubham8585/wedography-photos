@@ -2,7 +2,17 @@
 import { useEffect, useRef, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import Navbar from "@/components/layout/Navbar"
-import { Upload, HardDriveDownload, Download, Copy, Check, X, Image, ArrowRight, StopCircle } from "lucide-react"
+import {
+  Upload, HardDriveDownload, Download, Copy, Check, X,
+  Image, ArrowRight, StopCircle, Camera, Users, ChevronLeft,
+  Link as LinkIcon, Scan
+} from "lucide-react"
+
+const GOLD = "#C4973A"
+const GOLD_LIGHT = "#E8C474"
+const DARK = "#1A1310"
+const CREAM = "#FBF8F3"
+const WHITE = "#FFFFFF"
 
 interface Photo {
   id: string
@@ -34,12 +44,10 @@ export default function EventPage() {
   const [downloading, setDownloading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  // Upload modal state
   const [uploadModal, setUploadModal] = useState(false)
   const [uploadView, setUploadView] = useState<UploadView>("options")
   const [uploadProgress, setUploadProgress] = useState({ done: 0, total: 0 })
 
-  // Drive import state
   const [driveUrl, setDriveUrl] = useState("")
   const [driveError, setDriveError] = useState("")
   const [driveFiles, setDriveFiles] = useState<{ id: string; name: string; mimeType: string }[]>([])
@@ -126,7 +134,6 @@ export default function EventPage() {
     stopRef.current = false
     setUploadView("drive-progress")
 
-    // Import one by one
     for (let i = 0; i < data.data.length; i++) {
       if (stopRef.current) break
       const file = data.data[i]
@@ -170,276 +177,295 @@ export default function EventPage() {
     ? (driveFiles.length > 0 ? Math.round((driveDone / driveFiles.length) * 100) : 0)
     : uploadProgress.total > 0 ? Math.round((uploadProgress.done / uploadProgress.total) * 100) : 0
 
+  const inProgress = uploadView === "uploading" || uploadView === "drive-progress"
+
   return (
-    <div className="min-h-screen" style={{ background: "var(--bg)" }}>
+    <div className="min-h-screen" style={{ background: CREAM }}>
       <Navbar />
 
-      {/* Upload Modal */}
+      {/* ── Upload Modal ── */}
       {uploadModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: "rgba(0,0,0,0.85)" }}
+          style={{ background: "rgba(26,19,16,0.6)", backdropFilter: "blur(4px)" }}
           onClick={e => { if (e.target === e.currentTarget) closeUploadModal() }}>
-          <div className="w-full max-w-lg rounded-2xl overflow-hidden" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
+          <div className="w-full max-w-md rounded-2xl overflow-hidden"
+            style={{ background: WHITE, boxShadow: "0 24px 80px rgba(0,0,0,0.2)" }}>
 
             {/* Modal header */}
-            <div className="flex items-center justify-between px-6 py-5 border-b" style={{ borderColor: "var(--border)" }}>
-              <h2 className="font-semibold text-lg">Upload Photos</h2>
-              {uploadView !== "uploading" && uploadView !== "drive-progress" && (
-                <button onClick={closeUploadModal} className="opacity-40 hover:opacity-100 transition-opacity">
-                  <X size={20} />
+            <div className="flex items-center justify-between px-6 py-5 border-b" style={{ borderColor: "rgba(0,0,0,0.07)" }}>
+              <div>
+                <h2 style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: "1.4rem", fontWeight: 600, color: DARK, letterSpacing: "-0.015em" }}>
+                  Upload Photos
+                </h2>
+                <p className="text-xs mt-0.5" style={{ color: "rgba(26,19,16,0.4)" }}>Choose how to add photos</p>
+              </div>
+              {!inProgress && (
+                <button onClick={closeUploadModal}
+                  className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 transition-all"
+                  style={{ color: "rgba(26,19,16,0.4)" }}>
+                  <X size={16} />
                 </button>
               )}
             </div>
 
-            {/* OPTIONS VIEW */}
+            {/* OPTIONS */}
             {uploadView === "options" && (
-              <div className="p-6 space-y-3">
+              <div className="p-5 space-y-3">
                 <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={handleFileUpload} />
-                <button onClick={() => fileRef.current?.click()}
-                  className="w-full flex items-center justify-between px-5 py-4 rounded-xl transition-all group"
-                  style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}
-                  onMouseEnter={e => (e.currentTarget.style.borderColor = "rgba(201,168,76,0.4)")}
-                  onMouseLeave={e => (e.currentTarget.style.borderColor = "rgba(255,255,255,0.08)")}>
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "rgba(201,168,76,0.1)" }}>
-                      <Upload size={18} style={{ color: "var(--gold)" }} />
-                    </div>
-                    <div className="text-left">
-                      <p className="font-medium text-sm">From your Computer</p>
-                      <p className="text-xs mt-0.5" style={{ color: "rgba(255,255,255,0.4)" }}>Select photos from your device</p>
-                    </div>
-                  </div>
-                  <ArrowRight size={16} style={{ color: "rgba(255,255,255,0.3)" }} />
-                </button>
 
-                <button onClick={() => setUploadView("drive-url")}
-                  className="w-full flex items-center justify-between px-5 py-4 rounded-xl transition-all"
-                  style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}
-                  onMouseEnter={e => (e.currentTarget.style.borderColor = "rgba(201,168,76,0.4)")}
-                  onMouseLeave={e => (e.currentTarget.style.borderColor = "rgba(255,255,255,0.08)")}>
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "rgba(201,168,76,0.1)" }}>
-                      <HardDriveDownload size={18} style={{ color: "var(--gold)" }} />
+                {[
+                  { icon: Upload, label: "From your Computer", sub: "Select photos from your device", onClick: () => fileRef.current?.click(), color: "#EEF2FF", ic: "#4F46E5" },
+                  { icon: HardDriveDownload, label: "Google Drive Link", sub: "Paste a public folder link", onClick: () => setUploadView("drive-url"), color: "#F0FDF4", ic: "#16A34A" },
+                ].map(opt => (
+                  <button key={opt.label} onClick={opt.onClick}
+                    className="w-full flex items-center justify-between px-5 py-4 rounded-2xl transition-all group"
+                    style={{ background: CREAM, border: "1.5px solid rgba(0,0,0,0.07)" }}
+                    onMouseEnter={e => (e.currentTarget.style.borderColor = GOLD)}
+                    onMouseLeave={e => (e.currentTarget.style.borderColor = "rgba(0,0,0,0.07)")}>
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                        style={{ background: opt.color }}>
+                        <opt.icon size={17} style={{ color: opt.ic }} strokeWidth={1.75} />
+                      </div>
+                      <div className="text-left">
+                        <p className="text-sm font-semibold" style={{ color: DARK }}>{opt.label}</p>
+                        <p className="text-xs mt-0.5" style={{ color: "rgba(26,19,16,0.4)" }}>{opt.sub}</p>
+                      </div>
                     </div>
-                    <div className="text-left">
-                      <p className="font-medium text-sm">Using Google Drive Link</p>
-                      <p className="text-xs mt-0.5" style={{ color: "rgba(255,255,255,0.4)" }}>Paste a public folder link</p>
-                    </div>
-                  </div>
-                  <ArrowRight size={16} style={{ color: "rgba(255,255,255,0.3)" }} />
-                </button>
+                    <ArrowRight size={15} style={{ color: "rgba(26,19,16,0.25)" }} />
+                  </button>
+                ))}
               </div>
             )}
 
-            {/* DRIVE URL INPUT VIEW */}
+            {/* DRIVE URL */}
             {uploadView === "drive-url" && (
               <div className="p-6">
-                <p className="text-sm mb-5" style={{ color: "rgba(255,255,255,0.5)" }}>
+                <p className="text-sm mb-5 leading-relaxed" style={{ color: "rgba(26,19,16,0.5)" }}>
                   Paste your Google Drive folder link. The folder must be shared as{" "}
-                  <span style={{ color: "var(--gold)" }}>"Anyone with the link can view"</span>.
+                  <span className="font-semibold" style={{ color: GOLD }}>"Anyone with the link can view"</span>.
                 </p>
                 <div className="flex gap-2">
-                  <input
-                    type="url"
+                  <input type="url"
                     placeholder="https://drive.google.com/drive/folders/..."
                     value={driveUrl}
                     onChange={e => { setDriveUrl(e.target.value); setDriveError("") }}
                     onKeyDown={e => e.key === "Enter" && handleDriveSubmit()}
                     autoFocus
-                    className="flex-1 px-4 py-3 rounded-xl text-sm"
-                    style={{ background: "var(--surface2)", border: "1px solid var(--border)", color: "var(--text)" }}
-                  />
+                    className="flex-1 px-4 py-3 rounded-xl text-sm outline-none transition-all"
+                    style={{ background: CREAM, border: "1.5px solid rgba(0,0,0,0.1)", color: DARK }}
+                    onFocus={e => (e.target.style.borderColor = GOLD)}
+                    onBlur={e => (e.target.style.borderColor = "rgba(0,0,0,0.1)")} />
                   <button onClick={handleDriveSubmit} disabled={!driveUrl.trim()}
-                    className="btn-gold px-5 py-3 text-sm disabled:opacity-40 whitespace-nowrap">
-                    Submit
+                    className="px-5 py-3 rounded-xl text-sm font-semibold disabled:opacity-40 transition-all"
+                    style={{ background: DARK, color: "#fff" }}>
+                    Import
                   </button>
                 </div>
                 {driveError && (
-                  <p className="mt-3 text-sm" style={{ color: "#fca5a5" }}>{driveError}</p>
+                  <p className="mt-3 text-xs px-3 py-2 rounded-lg" style={{ color: "#DC2626", background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.15)" }}>
+                    {driveError}
+                  </p>
                 )}
                 <button onClick={() => setUploadView("options")}
-                  className="mt-4 text-xs transition-colors" style={{ color: "rgba(255,255,255,0.3)" }}
-                  onMouseEnter={e => (e.currentTarget.style.color = "rgba(255,255,255,0.7)")}
-                  onMouseLeave={e => (e.currentTarget.style.color = "rgba(255,255,255,0.3)")}>
-                  ← Back
+                  className="mt-4 flex items-center gap-1.5 text-xs font-medium transition-colors"
+                  style={{ color: "rgba(26,19,16,0.35)" }}
+                  onMouseEnter={e => (e.currentTarget.style.color = DARK)}
+                  onMouseLeave={e => (e.currentTarget.style.color = "rgba(26,19,16,0.35)")}>
+                  <ChevronLeft size={12} /> Back
                 </button>
               </div>
             )}
 
-            {/* DRIVE PROGRESS VIEW */}
-            {uploadView === "drive-progress" && (
+            {/* PROGRESS (drive or file upload) */}
+            {(uploadView === "drive-progress" || uploadView === "uploading") && (
               <div className="p-6">
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: "rgba(201,168,76,0.1)" }}>
-                    <Image size={22} style={{ color: "var(--gold)" }} />
+                {/* Progress bar */}
+                <div className="flex items-center gap-4 mb-5">
+                  <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
+                    style={{ background: "rgba(196,151,58,0.08)", border: "1px solid rgba(196,151,58,0.12)" }}>
+                    <Scan size={19} style={{ color: GOLD }} strokeWidth={1.75} />
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="font-semibold text-sm">{driveDone} / {driveFiles.length} Photos</span>
-                      <span className="text-sm" style={{ color: "var(--gold)" }}>{progressPct}%</span>
+                      <span className="text-sm font-semibold" style={{ color: DARK }}>
+                        {uploadView === "drive-progress"
+                          ? `${driveDone} / ${driveFiles.length} photos`
+                          : `${uploadProgress.done} / ${uploadProgress.total} photos`}
+                      </span>
+                      <span className="text-sm font-bold" style={{ color: GOLD }}>{progressPct}%</span>
                     </div>
-                    <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.08)" }}>
-                      <div className="h-full rounded-full transition-all duration-300"
-                        style={{ width: `${progressPct}%`, background: "linear-gradient(to right, var(--gold), var(--gold-light))" }} />
+                    <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: "rgba(0,0,0,0.07)" }}>
+                      <div className="h-full rounded-full transition-all duration-500"
+                        style={{ width: `${progressPct}%`, background: `linear-gradient(to right, ${GOLD}, ${GOLD_LIGHT})` }} />
                     </div>
                   </div>
                 </div>
 
-                <div className="rounded-xl p-4 mb-6 text-center" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)" }}>
-                  {driveDone < driveFiles.length ? (
+                {/* Status card */}
+                <div className="rounded-2xl p-4 mb-5 text-center" style={{ background: CREAM, border: "1px solid rgba(0,0,0,0.06)" }}>
+                  {progressPct < 100 ? (
                     <>
-                      <p className="text-sm font-medium mb-1" style={{ color: "var(--gold)" }}>Importing photos…</p>
-                      <p className="text-xs" style={{ color: "rgba(255,255,255,0.35)" }}>AI is detecting faces as each photo is imported</p>
+                      <div className="flex items-center justify-center gap-2 mb-1">
+                        <div className="w-3 h-3 rounded-full border-2 border-t-transparent animate-spin" style={{ borderColor: GOLD, borderTopColor: "transparent" }} />
+                        <p className="text-sm font-semibold" style={{ color: GOLD }}>
+                          {uploadView === "drive-progress" ? "Importing from Drive…" : "Uploading photos…"}
+                        </p>
+                      </div>
+                      <p className="text-xs" style={{ color: "rgba(26,19,16,0.4)" }}>AI is detecting faces as each photo is added</p>
                     </>
                   ) : (
                     <>
-                      <p className="text-sm font-medium mb-1" style={{ color: "#86efac" }}>Import complete!</p>
-                      <p className="text-xs" style={{ color: "rgba(255,255,255,0.35)" }}>All {driveFiles.length} photos have been imported and indexed</p>
+                      <p className="text-sm font-semibold mb-1" style={{ color: "#16A34A" }}>Import complete!</p>
+                      <p className="text-xs" style={{ color: "rgba(26,19,16,0.4)" }}>All photos have been imported and indexed</p>
                     </>
                   )}
                 </div>
 
-                {driveDone < driveFiles.length && (
+                {progressPct < 100 && (
                   <button onClick={() => { stopRef.current = true }}
-                    className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm transition-all"
-                    style={{ border: "1px solid rgba(239,68,68,0.3)", color: "#fca5a5" }}
-                    onMouseEnter={e => (e.currentTarget.style.background = "rgba(239,68,68,0.08)")}
+                    className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium transition-all"
+                    style={{ border: "1.5px solid rgba(239,68,68,0.2)", color: "#DC2626", background: "transparent" }}
+                    onMouseEnter={e => (e.currentTarget.style.background = "rgba(239,68,68,0.04)")}
                     onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                    <StopCircle size={16} />
-                    Stop Import
+                    <StopCircle size={15} />
+                    Stop {uploadView === "drive-progress" ? "Import" : "Upload"}
                   </button>
                 )}
-              </div>
-            )}
-
-            {/* FILE UPLOAD PROGRESS VIEW */}
-            {uploadView === "uploading" && (
-              <div className="p-6">
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: "rgba(201,168,76,0.1)" }}>
-                    <Image size={22} style={{ color: "var(--gold)" }} />
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="font-semibold text-sm">{uploadProgress.done} / {uploadProgress.total} Photos</span>
-                      <span className="text-sm" style={{ color: "var(--gold)" }}>{progressPct}%</span>
-                    </div>
-                    <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.08)" }}>
-                      <div className="h-full rounded-full transition-all duration-300"
-                        style={{ width: `${progressPct}%`, background: "linear-gradient(to right, var(--gold), var(--gold-light))" }} />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="rounded-xl p-4 mb-6 text-center" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)" }}>
-                  <p className="text-sm font-medium mb-1" style={{ color: "var(--gold)" }}>Uploading photos…</p>
-                  <p className="text-xs" style={{ color: "rgba(255,255,255,0.35)" }}>AI is detecting faces as each photo uploads</p>
-                </div>
-
-                <button onClick={() => { stopRef.current = true }}
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm transition-all"
-                  style={{ border: "1px solid rgba(239,68,68,0.3)", color: "#fca5a5" }}
-                  onMouseEnter={e => (e.currentTarget.style.background = "rgba(239,68,68,0.08)")}
-                  onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                  <StopCircle size={16} />
-                  Stop Upload
-                </button>
               </div>
             )}
           </div>
         </div>
       )}
 
-      {/* Lightbox */}
+      {/* ── Lightbox ── */}
       {lightbox && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: "rgba(0,0,0,0.95)" }}
           onClick={() => setLightbox(null)}>
-          <button className="absolute top-6 right-6 opacity-60 hover:opacity-100 transition-opacity">
-            <X size={24} />
+          <button className="absolute top-5 right-5 w-9 h-9 rounded-full flex items-center justify-center transition-all hover:bg-white/10"
+            style={{ color: "rgba(255,255,255,0.7)" }}>
+            <X size={20} />
           </button>
-          <img src={lightbox} alt="Photo" className="max-h-[90vh] max-w-[90vw] object-contain rounded-lg" />
+          <img src={lightbox} alt="Photo" className="max-h-[90vh] max-w-[90vw] object-contain rounded-xl" />
         </div>
       )}
 
-      <div className="max-w-6xl mx-auto px-6 py-10">
-        {event && (
+      {/* ── Main content ── */}
+      <div className="px-[7%] py-10">
+
+        {/* Event header */}
+        {event ? (
           <div className="mb-10">
-            <div className="flex items-start justify-between flex-wrap gap-4">
+            {/* Breadcrumb */}
+            <button onClick={() => router.push("/dashboard")}
+              className="flex items-center gap-1.5 text-xs font-medium mb-6 transition-colors"
+              style={{ color: "rgba(26,19,16,0.4)" }}
+              onMouseEnter={e => (e.currentTarget.style.color = DARK)}
+              onMouseLeave={e => (e.currentTarget.style.color = "rgba(26,19,16,0.4)")}>
+              <ChevronLeft size={13} /> Back to Dashboard
+            </button>
+
+            <div className="flex items-start justify-between flex-wrap gap-6">
               <div>
-                <h1 className="text-3xl font-bold">{event.name}</h1>
-                <p className="text-[var(--text-muted)] mt-1 text-sm">
+                <h1 style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: "clamp(1.8rem,3vw,2.8rem)", fontWeight: 600, color: DARK, lineHeight: 1.1, letterSpacing: "-0.025em", marginBottom: 6 }}>
+                  {event.name}
+                </h1>
+                <p className="text-sm" style={{ color: "rgba(26,19,16,0.4)" }}>
                   {new Date(event.date).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}
                 </p>
-                {event.description && <p className="text-sm mt-2 max-w-xl">{event.description}</p>}
+                {event.description && (
+                  <p className="text-sm mt-2 max-w-xl" style={{ color: "rgba(26,19,16,0.55)" }}>{event.description}</p>
+                )}
               </div>
-              <div className="flex gap-4 flex-wrap">
-                <div className="card px-6 py-4 text-center">
-                  <div className="text-2xl font-bold" style={{ color: "var(--gold)" }}>{event._count.photos}</div>
-                  <div className="text-xs text-[var(--text-muted)] mt-1">Photos</div>
-                </div>
-                <div className="card px-6 py-4 text-center">
-                  <div className="text-2xl font-bold" style={{ color: "var(--gold)" }}>{event._count.members}</div>
-                  <div className="text-xs text-[var(--text-muted)] mt-1">Guests</div>
-                </div>
+
+              {/* Stats */}
+              <div className="flex gap-3">
+                {[
+                  { icon: Image, value: event._count.photos, label: "Photos" },
+                  { icon: Users, value: event._count.members, label: "Guests" },
+                ].map(s => (
+                  <div key={s.label} className="px-5 py-4 rounded-2xl text-center"
+                    style={{ background: WHITE, border: "1px solid rgba(0,0,0,0.07)", minWidth: 90 }}>
+                    <s.icon size={14} style={{ color: GOLD, margin: "0 auto 4px" }} strokeWidth={1.75} />
+                    <div style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: "1.6rem", fontWeight: 600, color: DARK, lineHeight: 1 }}>
+                      {s.value}
+                    </div>
+                    <div className="text-[11px] mt-1" style={{ color: "rgba(26,19,16,0.4)" }}>{s.label}</div>
+                  </div>
+                ))}
               </div>
             </div>
 
             {/* Action bar */}
-            <div className="mt-6 flex flex-wrap gap-3 items-center">
+            <div className="mt-7 flex flex-wrap gap-3 items-center">
               {userRole === "PHOTOGRAPHER" && (
                 <button onClick={openUploadModal}
-                  className="btn-gold px-5 py-2.5 text-sm flex items-center gap-2">
-                  <Upload size={15} />
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all hover:scale-[1.02]"
+                  style={{ background: DARK, color: "#fff", boxShadow: "0 4px 16px rgba(26,19,16,0.15)" }}>
+                  <Upload size={14} strokeWidth={2} />
                   Upload Photos
                 </button>
               )}
 
               <button onClick={copyInviteLink}
-                className="px-5 py-2.5 text-sm rounded-lg border transition-all flex items-center gap-2"
-                style={{ borderColor: "var(--border)", background: copied ? "var(--gold)" : "transparent", color: copied ? "#000" : "inherit" }}>
-                {copied ? <Check size={15} /> : <Copy size={15} />}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all"
+                style={copied
+                  ? { background: "#16A34A", color: "#fff" }
+                  : { background: WHITE, color: DARK, border: "1.5px solid rgba(0,0,0,0.1)" }}>
+                {copied ? <Check size={14} strokeWidth={2.5} /> : <LinkIcon size={14} strokeWidth={1.75} />}
                 {copied ? "Link Copied!" : "Copy Invite Link"}
               </button>
 
               {photos.length > 0 && (
                 <button onClick={downloadAll} disabled={downloading}
-                  className="px-5 py-2.5 text-sm rounded-lg border transition-all disabled:opacity-50 flex items-center gap-2"
-                  style={{ borderColor: "var(--border)" }}>
-                  <Download size={15} />
-                  {downloading ? "Downloading…" : `Download All ${photos.length} Photos`}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all disabled:opacity-50"
+                  style={{ background: WHITE, color: DARK, border: "1.5px solid rgba(0,0,0,0.1)" }}>
+                  <Download size={14} strokeWidth={1.75} />
+                  {downloading ? "Downloading…" : `Download All (${photos.length})`}
                 </button>
               )}
             </div>
 
             {userRole === "PHOTOGRAPHER" && (
-              <p className="text-xs text-[var(--text-muted)] mt-3">
-                Share the invite link with guests — they&apos;ll see only their own photos after scanning their face.
+              <p className="text-xs mt-3" style={{ color: "rgba(26,19,16,0.35)" }}>
+                Share the invite link — guests scan their face and see only their own photos.
               </p>
             )}
+          </div>
+        ) : (
+          <div className="h-32 flex items-center">
+            <div className="rounded-xl animate-pulse w-72 h-10" style={{ background: WHITE }} />
           </div>
         )}
 
         {/* Photo Grid */}
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="text-[var(--text-muted)]">Loading photos…</div>
+          <div className="columns-2 md:columns-3 lg:columns-4 gap-3 space-y-3">
+            {[1,2,3,4,5,6,7,8].map(i => (
+              <div key={i} className="break-inside-avoid rounded-xl animate-pulse"
+                style={{ background: WHITE, aspectRatio: i % 3 === 0 ? "1/1.4" : "1/1" }} />
+            ))}
           </div>
         ) : photos.length === 0 ? (
-          <div className="text-center py-20 card">
-            <div className="mb-4 flex justify-center">
-              <div className="w-16 h-16 rounded-2xl flex items-center justify-center" style={{ background: "rgba(201,168,76,0.08)" }}>
-                <Image size={28} style={{ color: "rgba(201,168,76,0.4)" }} />
-              </div>
+          <div className="flex flex-col items-center justify-center py-28 text-center rounded-2xl"
+            style={{ background: WHITE, border: "1px solid rgba(0,0,0,0.06)" }}>
+            <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-5"
+              style={{ background: "rgba(196,151,58,0.08)", border: "1px solid rgba(196,151,58,0.1)" }}>
+              <Image size={24} style={{ color: "rgba(196,151,58,0.5)" }} strokeWidth={1.5} />
             </div>
-            <h2 className="text-xl font-semibold mb-2">No photos yet</h2>
-            <p className="text-[var(--text-muted)] text-sm max-w-sm mx-auto">
+            <h2 style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: "1.5rem", fontWeight: 600, color: DARK, marginBottom: 8 }}>
+              No photos yet
+            </h2>
+            <p className="text-sm mb-7 max-w-xs" style={{ color: "rgba(26,19,16,0.4)" }}>
               {userRole === "PHOTOGRAPHER"
-                ? "Upload photos to get started. AI will detect and index every face automatically."
+                ? "Upload photos to get started. AI will detect and index every face."
                 : "No photos with your face found yet."}
             </p>
             {userRole === "PHOTOGRAPHER" && (
-              <button onClick={openUploadModal} className="btn-gold mt-5 px-6 py-2.5 text-sm inline-flex items-center gap-2">
+              <button onClick={openUploadModal}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold"
+                style={{ background: DARK, color: "#fff" }}>
                 <Upload size={14} />
                 Upload Photos
               </button>
@@ -448,18 +474,20 @@ export default function EventPage() {
         ) : (
           <div className="columns-2 md:columns-3 lg:columns-4 gap-3 space-y-3">
             {photos.map(photo => (
-              <div key={photo.id} className="break-inside-avoid cursor-pointer group relative overflow-hidden rounded-lg"
+              <div key={photo.id} className="break-inside-avoid cursor-pointer group relative overflow-hidden rounded-xl"
+                style={{ boxShadow: "0 1px 4px rgba(0,0,0,0.07)" }}
                 onClick={() => setLightbox(photo.s3Url)}>
                 <img src={photo.s3Url} alt={photo.fileName}
                   className="w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   loading="lazy" />
                 <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between p-3"
-                  style={{ background: "linear-gradient(to top, rgba(0,0,0,0.7), transparent)" }}>
-                  <span className="text-xs text-white/80 truncate">{photo.fileName}</span>
+                  style={{ background: "linear-gradient(to top, rgba(26,19,16,0.75), transparent)" }}>
+                  <span className="text-xs text-white/70 truncate">{photo.fileName}</span>
                   <a href={photo.s3Url} download={photo.fileName}
                     onClick={e => e.stopPropagation()}
-                    className="text-white/70 hover:text-white ml-2 shrink-0">
-                    <Download size={15} />
+                    className="w-7 h-7 rounded-lg flex items-center justify-center transition-all hover:bg-white/20 ml-2 flex-shrink-0"
+                    style={{ color: "rgba(255,255,255,0.8)" }}>
+                    <Download size={13} strokeWidth={2} />
                   </a>
                 </div>
               </div>
