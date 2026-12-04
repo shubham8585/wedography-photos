@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { verifyToken } from "@/lib/auth"
 import { uploadToS3 } from "@/lib/aws-s3"
-import { searchFacesInPhoto } from "@/lib/aws-rekognition"
+import { indexFacesInPhoto } from "@/lib/aws-rekognition"
 import { v4 as uuidv4 } from "uuid"
 
 export async function POST(req: NextRequest) {
@@ -41,16 +41,11 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    // Run face detection in background (non-blocking)
-    searchFacesInPhoto(buffer).then(async (faces) => {
+    // Index all faces in this photo into Rekognition (non-blocking)
+    indexFacesInPhoto(buffer, photo.id).then(async (faces) => {
       for (const face of faces) {
         await prisma.photoFace.create({
-          data: {
-            photoId: photo.id,
-            faceId: face.faceId,
-            userId: face.userId,
-            confidence: face.confidence,
-          },
+          data: { photoId: photo.id, faceId: face.faceId, confidence: face.confidence },
         })
       }
       await prisma.photo.update({ where: { id: photo.id }, data: { processed: true } })

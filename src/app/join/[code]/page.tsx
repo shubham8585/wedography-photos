@@ -40,6 +40,21 @@ export default function JoinPage() {
       .finally(() => setLoading(false))
   }, [code])
 
+  async function compressImage(file: File, maxWidth = 800): Promise<Blob> {
+    return new Promise(resolve => {
+      const img = new Image()
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width)
+        const canvas = document.createElement("canvas")
+        canvas.width = img.width * scale
+        canvas.height = img.height * scale
+        canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height)
+        canvas.toBlob(b => resolve(b!), "image/jpeg", 0.85)
+      }
+      img.src = URL.createObjectURL(file)
+    })
+  }
+
   async function handleSelfie(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file || !event) return
@@ -49,9 +64,10 @@ export default function JoinPage() {
     setMatching(true)
     setError("")
 
+    const compressed = await compressImage(file)
     const formData = new FormData()
     formData.append("eventId", event.id)
-    formData.append("selfie", file)
+    formData.append("selfie", compressed, "selfie.jpg")
 
     const res = await fetch("/api/photos/match", { method: "POST", body: formData })
     const data = await res.json()
@@ -176,12 +192,12 @@ export default function JoinPage() {
                 </>
               ) : (
                 <>
-                  <h2 className="text-lg font-bold mb-1">No matches found</h2>
+                  <h2 className="text-lg font-bold mb-1">No photos found with your face</h2>
                   <p className="text-[var(--text-muted)] text-sm mb-3">
-                    Your face wasn&apos;t recognised yet. Showing all event photos instead.
+                    Try a clearer selfie facing the camera, or the photographer may still be uploading photos.
                   </p>
                   <button onClick={() => { setStep("preview"); setSelfiePreview(null) }}
-                    className="btn-gold px-6 py-2 text-sm">Try Different Selfie</button>
+                    className="btn-gold px-6 py-2 text-sm">Try Again</button>
                 </>
               )}
             </div>

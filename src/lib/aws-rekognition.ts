@@ -2,7 +2,6 @@ import {
   RekognitionClient,
   IndexFacesCommand,
   SearchFacesByImageCommand,
-  DetectFacesCommand,
   CreateCollectionCommand,
 } from "@aws-sdk/client-rekognition"
 
@@ -24,43 +23,46 @@ export async function createCollectionIfNotExists() {
   }
 }
 
-// Register a user's face from selfie — returns faceId
-export async function indexFace(imageBuffer: Buffer, userId: string) {
-  const result = await rekognition.send(new IndexFacesCommand({
-    CollectionId: COLLECTION_ID,
-    Image: { Bytes: imageBuffer },
-    ExternalImageId: userId,
-    MaxFaces: 1,
-    DetectionAttributes: [],
-  }))
-  return result.FaceRecords?.[0]?.Face?.FaceId ?? null
+// Index all faces found in a photo — links them to photoId so selfie search can find the photo
+export async function indexFacesInPhoto(imageBuffer: Buffer, photoId: string) {
+  try {
+    const result = await rekognition.send(new IndexFacesCommand({
+      CollectionId: COLLECTION_ID,
+      Image: { Bytes: imageBuffer },
+      ExternalImageId: `photo_${photoId}`,
+      MaxFaces: 10,
+      QualityFilter: "AUTO",
+      DetectionAttributes: [],
+    }))
+    return (result.FaceRecords ?? []).map(r => ({
+      faceId: r.Face!.FaceId!,
+      confidence: r.Face!.Confidence ?? 100,
+    }))
+  } catch (e: any) {
+    // InvalidParameterException = no face detected, that's fine
+    if (e.name === "InvalidParameterException") return []
+    throw e
+  }
 }
 
-// Find matching users in a photo — returns array of { faceId, userId, confidence }
-export async function searchFacesInPhoto(imageBuffer: Buffer) {
-  const detected = await rekognition.send(new DetectFacesCommand({
-    Image: { Bytes: imageBuffer },
-  }))
-
-  const matches = []
-  for (const face of detected.FaceDetails ?? []) {
-    if (!face.BoundingBox) continue
-    try {
-      const result = await rekognition.send(new SearchFacesByImageCommand({
-        CollectionId: COLLECTION_ID,
-        Image: { Bytes: imageBuffer },
-        FaceMatchThreshold: 85,
-        MaxFaces: 1,
+// Search the collection with a selfie — returns photoIds that contain this person
+export async function findPhotosByFace(selfieBuffer: Buffer): Promise<{ photoId: string; faceId: string; confidence: number }[]> {
+  try {
+    const result = await rekognition.send(new SearchFacesByImageCommand({
+      CollectionId: COLLECTION_ID,
+      Image: { Bytes: selfieBuffer },
+      FaceMatchThreshold: 80,
+      MaxFaces: 100,
+    }))
+    return (result.FaceMatches ?? [])
+      .filter(m => m.Face?.ExternalImageId?.startsWith("photo_"))
+      .map(m => ({
+        photoId: m.Face!.ExternalImageId!.replace("photo_", ""),
+        faceId: m.Face!.FaceId!,
+        confidence: m.Similarity ?? 0,
       }))
-      const match = result.FaceMatches?.[0]
-      if (match?.Face) {
-        matches.push({
-          faceId: match.Face.FaceId!,
-          userId: match.Face.ExternalImageId!,
-          confidence: match.Face.Confidence!,
-        })
-      }
-    } catch {}
+  } catch (e: any) {
+    if (e.name === "InvalidParameterException") return []
+    throw e
   }
-  return matches
 }
