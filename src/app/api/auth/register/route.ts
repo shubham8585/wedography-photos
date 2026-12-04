@@ -23,6 +23,7 @@ export async function POST(req: NextRequest) {
     const token = signToken({ userId: user.id, role: user.role })
     return NextResponse.json({ success: true, data: { token, user: { id: user.id, name: user.name, role: user.role } } })
   } catch (err) {
-    return NextResponse.json({ success: false, error: "Server error" }, { status: 500 })
+    console.error("Register error:", err)
+    return NextResponse.json({ success: false, error: "Server error", detail: String(err) }, { status: 500 })
   }
 }
