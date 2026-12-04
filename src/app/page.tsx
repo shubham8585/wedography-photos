@@ -82,17 +82,25 @@ function ProductMockup() {
     { bg: "linear-gradient(135deg,#a5d4b4,#c5e8d4)", label: "" },
   ]
   return (
-    <div className="relative w-full max-w-sm mx-auto">
+    <div className="relative w-full" style={{ padding: "52px 64px" }}>
+      {/* Decorative glow + rings behind card */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none rounded-full"
+        style={{ width: 500, height: 500, background: "radial-gradient(circle, rgba(196,151,58,0.08) 0%, transparent 65%)" }} />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none rounded-full"
+        style={{ width: 440, height: 440, border: "1px solid rgba(196,151,58,0.1)" }} />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none rounded-full"
+        style={{ width: 340, height: 340, border: "1px solid rgba(196,151,58,0.07)" }} />
+
       {/* Main card */}
       <motion.div initial={{ opacity: 0, y: 24, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 1, delay: 0.4, ease: [0.22,1,0.36,1] }}
         className="relative rounded-2xl overflow-hidden"
-        style={{ background: "#fff", boxShadow: "0 24px 80px rgba(0,0,0,0.12), 0 4px 16px rgba(0,0,0,0.06)", border: "1px solid rgba(0,0,0,0.06)" }}>
+        style={{ background: "#fff", boxShadow: "0 32px 96px rgba(0,0,0,0.13), 0 4px 20px rgba(0,0,0,0.07)", border: "1px solid rgba(0,0,0,0.06)" }}>
 
         {/* Card header */}
         <div className="px-5 pt-5 pb-4 border-b" style={{ borderColor: "rgba(0,0,0,0.06)" }}>
           <div className="flex items-center gap-3 mb-1">
-            <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white" style={{ background: "linear-gradient(135deg,#C4973A,#E8C474)" }}>P</div>
+            <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold text-white" style={{ background: "linear-gradient(135deg,#C4973A,#E8C474)" }}>P</div>
             <div>
               <p className="text-sm font-semibold" style={{ color: DARK }}>Priya Sharma</p>
               <div className="flex items-center gap-1.5 mt-0.5">
@@ -100,14 +108,14 @@ function ProductMockup() {
                 <p className="text-xs" style={{ color: "rgba(0,0,0,0.4)" }}>Face matched · just now</p>
               </div>
             </div>
-            <div className="ml-auto px-2.5 py-1 rounded-full text-xs font-semibold" style={{ background: "rgba(196,151,58,0.1)", color: GOLD }}>
+            <div className="ml-auto px-3 py-1 rounded-full text-xs font-semibold" style={{ background: "rgba(196,151,58,0.1)", color: GOLD }}>
               23 photos
             </div>
           </div>
         </div>
 
         {/* Photo grid */}
-        <div className="p-4 grid grid-cols-3 gap-2">
+        <div className="p-4 grid grid-cols-3 gap-2.5">
           {photos.map((p,i) => (
             <motion.div key={i} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.6 + i * 0.08, duration: 0.5 }}
@@ -119,8 +127,8 @@ function ProductMockup() {
         </div>
 
         {/* Download bar */}
-        <div className="px-4 pb-4">
-          <button className="w-full py-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2"
+        <div className="px-4 pb-5">
+          <button className="w-full py-3.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2"
             style={{ background: DARK, color: "#fff" }}>
             <Download size={15} />
             Download All 23 Photos
@@ -128,11 +136,11 @@ function ProductMockup() {
         </div>
       </motion.div>
 
-      {/* Floating notification 1 */}
+      {/* Floating notification 1 — left edge, upper */}
       <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}
         transition={{ delay: 1.1, duration: 0.6, ease: [0.22,1,0.36,1] }}
-        className="absolute -left-14 top-16 rounded-2xl px-4 py-3 flex items-center gap-3"
-        style={{ background: "#fff", boxShadow: "0 8px 32px rgba(0,0,0,0.1)", border: "1px solid rgba(0,0,0,0.06)", minWidth: 160 }}>
+        className="absolute rounded-2xl px-4 py-3 flex items-center gap-3"
+        style={{ background: "#fff", boxShadow: "0 8px 32px rgba(0,0,0,0.1)", border: "1px solid rgba(0,0,0,0.06)", minWidth: 164, top: 80, left: 2 }}>
         <div className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold text-white flex-shrink-0" style={{ background: "linear-gradient(135deg,#8B9DC3,#A5B4D4)" }}>R</div>
         <div>
           <p className="text-xs font-semibold" style={{ color: DARK }}>Rahul Mehra</p>
@@ -140,11 +148,11 @@ function ProductMockup() {
         </div>
       </motion.div>
 
-      {/* Floating notification 2 */}
+      {/* Floating notification 2 — right edge, lower */}
       <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}
         transition={{ delay: 1.4, duration: 0.6, ease: [0.22,1,0.36,1] }}
-        className="absolute -right-10 bottom-20 rounded-2xl px-4 py-3 flex items-center gap-3"
-        style={{ background: "#fff", boxShadow: "0 8px 32px rgba(0,0,0,0.1)", border: "1px solid rgba(0,0,0,0.06)", minWidth: 160 }}>
+        className="absolute rounded-2xl px-4 py-3 flex items-center gap-3"
+        style={{ background: "#fff", boxShadow: "0 8px 32px rgba(0,0,0,0.1)", border: "1px solid rgba(0,0,0,0.06)", minWidth: 164, bottom: 90, right: 2 }}>
         <div className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold text-white flex-shrink-0" style={{ background: "linear-gradient(135deg,#C3A58B,#D4B4A5)" }}>A</div>
         <div>
           <p className="text-xs font-semibold" style={{ color: DARK }}>Ananya Singh</p>
@@ -152,11 +160,11 @@ function ProductMockup() {
         </div>
       </motion.div>
 
-      {/* AI badge */}
+      {/* AI badge — top-right, overlapping card top edge */}
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 1.7, duration: 0.5 }}
-        className="absolute -top-4 right-4 px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5"
-        style={{ background: "linear-gradient(135deg,#C4973A,#E8C474)", color: "#fff", boxShadow: "0 4px 16px rgba(196,151,58,0.4)" }}>
+        className="absolute px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5"
+        style={{ background: "linear-gradient(135deg,#C4973A,#E8C474)", color: "#fff", boxShadow: "0 4px 16px rgba(196,151,58,0.4)", top: 36, right: 40 }}>
         <Sparkles size={11} />
         AI Matched
       </motion.div>
@@ -188,9 +196,18 @@ function Counter({ target, suffix = "" }: { target: number; suffix?: string }) {
 // ─── Hero ─────────────────────────────────────────────────────────────────────
 function Hero() {
   return (
-    <section className="relative overflow-hidden pt-28 pb-24 md:pt-32 md:pb-28" style={{ background: CREAM }}>
-      {/* Subtle background pattern */}
-      <div className="absolute inset-0 pointer-events-none" style={{ backgroundImage: "radial-gradient(circle at 20% 50%, rgba(196,151,58,0.06) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(196,151,58,0.04) 0%, transparent 40%)" }} />
+    <section className="relative overflow-hidden pt-28 pb-24 md:pt-36 md:pb-32" style={{ background: CREAM }}>
+      {/* Background gradient blobs */}
+      <div className="absolute inset-0 pointer-events-none" style={{
+        backgroundImage: "radial-gradient(ellipse 55% 60% at 8% 65%, rgba(196,151,58,0.08), transparent), radial-gradient(ellipse 45% 55% at 94% 10%, rgba(196,151,58,0.07), transparent), radial-gradient(ellipse 30% 35% at 65% 98%, rgba(196,151,58,0.04), transparent)"
+      }} />
+      {/* Large decorative rings on the right (behind mockup) */}
+      <div className="absolute pointer-events-none hidden lg:block"
+        style={{ width: 700, height: 700, border: "1px solid rgba(196,151,58,0.07)", borderRadius: "50%", right: "-14%", top: "50%", transform: "translateY(-50%)" }} />
+      <div className="absolute pointer-events-none hidden lg:block"
+        style={{ width: 530, height: 530, border: "1px solid rgba(196,151,58,0.06)", borderRadius: "50%", right: "-6%", top: "50%", transform: "translateY(-50%)" }} />
+      <div className="absolute pointer-events-none hidden lg:block"
+        style={{ width: 370, height: 370, border: "1px solid rgba(196,151,58,0.05)", borderRadius: "50%", right: "2%", top: "50%", transform: "translateY(-50%)" }} />
 
       <div className="px-[7%]">
         <div className="grid lg:grid-cols-2 gap-16 items-center">
@@ -245,7 +262,7 @@ function Hero() {
           </div>
 
           {/* Right: Product mockup */}
-          <div className="hidden lg:flex justify-center items-center pr-8">
+          <div className="hidden lg:flex justify-center items-center">
             <ProductMockup />
           </div>
         </div>
