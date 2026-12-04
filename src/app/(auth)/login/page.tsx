@@ -1,10 +1,11 @@
 "use client"
-import { useState } from "react"
+import { Suspense, useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [form, setForm] = useState({ email: "", password: "" })
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
@@ -23,7 +24,8 @@ export default function LoginPage() {
       if (!data.success) { setError(data.error); return }
       localStorage.setItem("wp_token", data.data.token)
       localStorage.setItem("wp_user", JSON.stringify(data.data.user))
-      router.push("/dashboard")
+      const redirect = searchParams.get("redirect") || "/dashboard"
+      router.push(redirect)
     } catch {
       setError("Something went wrong. Try again.")
     } finally {
@@ -85,5 +87,13 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
   )
 }

@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import Navbar from "@/components/layout/Navbar"
-import Image from "next/image"
 
 interface Photo {
   id: string
@@ -16,6 +15,7 @@ interface Event {
   name: string
   date: string
   description?: string
+  inviteCode: string
   _count: { photos: number; members: number }
 }
 
@@ -26,9 +26,10 @@ export default function EventPage() {
   const [photos, setPhotos] = useState<Photo[]>([])
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
-  const [uploadProgress, setUploadProgress] = useState(0)
   const [userRole, setUserRole] = useState("")
   const [lightbox, setLightbox] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [downloading, setDownloading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -59,7 +60,6 @@ export default function EventPage() {
     if (!files || files.length === 0) return
     const token = localStorage.getItem("wp_token")!
     setUploading(true)
-    setUploadProgress(0)
 
     const formData = new FormData()
     formData.append("eventId", id)
@@ -74,6 +74,34 @@ export default function EventPage() {
     setUploading(false)
     fetchPhotos(token)
     if (fileRef.current) fileRef.current.value = ""
+  }
+
+  function copyInviteLink() {
+    if (!event) return
+    const link = `${window.location.origin}/join/${event.inviteCode}`
+    navigator.clipboard.writeText(link)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  async function downloadAll() {
+    const token = localStorage.getItem("wp_token")!
+    setDownloading(true)
+    const res = await fetch(`/api/photos/download?eventId=${id}`, { headers: { Authorization: `Bearer ${token}` } })
+    const data = await res.json()
+    if (!data.success) { setDownloading(false); return }
+
+    for (const { fileName, url } of data.data) {
+      const a = document.createElement("a")
+      a.href = url
+      a.download = fileName
+      a.target = "_blank"
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      await new Promise(r => setTimeout(r, 300))
+    }
+    setDownloading(false)
   }
 
   return (
@@ -91,7 +119,6 @@ export default function EventPage() {
       )}
 
       <div className="max-w-6xl mx-auto px-6 py-10">
-        {/* Event Header */}
         {event && (
           <div className="mb-10">
             <div className="flex items-start justify-between flex-wrap gap-4">
@@ -102,29 +129,51 @@ export default function EventPage() {
                 </p>
                 {event.description && <p className="text-sm mt-2 max-w-xl">{event.description}</p>}
               </div>
-              <div className="flex gap-6 text-center">
-                <div className="card px-6 py-4">
+              <div className="flex gap-4 flex-wrap">
+                <div className="card px-6 py-4 text-center">
                   <div className="text-2xl font-bold" style={{ color: "var(--gold)" }}>{event._count.photos}</div>
                   <div className="text-xs text-[var(--text-muted)] mt-1">Photos</div>
                 </div>
-                <div className="card px-6 py-4">
+                <div className="card px-6 py-4 text-center">
                   <div className="text-2xl font-bold" style={{ color: "var(--gold)" }}>{event._count.members}</div>
                   <div className="text-xs text-[var(--text-muted)] mt-1">Guests</div>
                 </div>
               </div>
             </div>
 
-            {/* Upload bar for photographers */}
-            {userRole === "PHOTOGRAPHER" && (
-              <div className="mt-6 flex items-center gap-4">
-                <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={handleUpload} />
-                <button onClick={() => fileRef.current?.click()}
-                  disabled={uploading}
-                  className="btn-gold px-6 py-2.5 text-sm disabled:opacity-50">
-                  {uploading ? `Uploading… ${uploadProgress}%` : "📤 Upload Photos"}
+            {/* Action bar */}
+            <div className="mt-6 flex flex-wrap gap-3 items-center">
+              {userRole === "PHOTOGRAPHER" && (
+                <>
+                  <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={handleUpload} />
+                  <button onClick={() => fileRef.current?.click()} disabled={uploading}
+                    className="btn-gold px-5 py-2.5 text-sm disabled:opacity-50">
+                    {uploading ? "Uploading…" : "📤 Upload Photos"}
+                  </button>
+                </>
+              )}
+
+              {/* Share invite link */}
+              <button onClick={copyInviteLink}
+                className="px-5 py-2.5 text-sm rounded-lg border transition-all"
+                style={{ borderColor: "var(--border)", background: copied ? "var(--gold)" : "transparent", color: copied ? "#000" : "inherit" }}>
+                {copied ? "✓ Link Copied!" : "🔗 Copy Invite Link"}
+              </button>
+
+              {/* Download my photos */}
+              {photos.length > 0 && (
+                <button onClick={downloadAll} disabled={downloading}
+                  className="px-5 py-2.5 text-sm rounded-lg border transition-all disabled:opacity-50"
+                  style={{ borderColor: "var(--border)" }}>
+                  {downloading ? "Downloading…" : `⬇️ Download ${photos.length > 1 ? `All ${photos.length} Photos` : "Photo"}`}
                 </button>
-                <p className="text-xs text-[var(--text-muted)]">Select multiple photos at once. AI will process faces automatically.</p>
-              </div>
+              )}
+            </div>
+
+            {userRole === "PHOTOGRAPHER" && (
+              <p className="text-xs text-[var(--text-muted)] mt-3">
+                Share the invite link with guests — they&apos;ll see only their own photos after registering their face.
+              </p>
             )}
           </div>
         )}
@@ -139,8 +188,16 @@ export default function EventPage() {
             <div className="text-5xl mb-4">🖼️</div>
             <h2 className="text-xl font-semibold mb-2">No photos yet</h2>
             <p className="text-[var(--text-muted)] text-sm">
-              {userRole === "PHOTOGRAPHER" ? "Upload photos to get started" : "The photographer hasn't uploaded photos yet"}
+              {userRole === "PHOTOGRAPHER"
+                ? "Upload photos to get started. AI will detect faces automatically."
+                : "No photos with your face found yet. Make sure you've registered your face."}
             </p>
+            {userRole !== "PHOTOGRAPHER" && (
+              <button onClick={() => router.push("/register-face")}
+                className="btn-gold mt-4 px-6 py-2 text-sm">
+                Register My Face
+              </button>
+            )}
           </div>
         ) : (
           <div className="columns-2 md:columns-3 lg:columns-4 gap-3 space-y-3">
@@ -153,9 +210,12 @@ export default function EventPage() {
                   className="w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   loading="lazy"
                 />
-                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3"
+                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between p-3"
                   style={{ background: "linear-gradient(to top, rgba(0,0,0,0.7), transparent)" }}>
                   <span className="text-xs text-white/80 truncate">{photo.fileName}</span>
+                  <a href={photo.s3Url} download={photo.fileName}
+                    onClick={e => e.stopPropagation()}
+                    className="text-white/80 hover:text-white text-sm ml-2 shrink-0">⬇️</a>
                 </div>
               </div>
             ))}
