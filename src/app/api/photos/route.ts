@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
 
   // Generate presigned URLs for each photo
   const withUrls = await Promise.all(
-    photos.map(async (p) => ({
+    photos.map(async (p: (typeof photos)[0]) => ({
       ...p,
       s3Url: await getPresignedUrl(p.s3Key),
     }))
