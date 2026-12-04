@@ -37,7 +37,7 @@ function Navbar() {
   return (
     <header className="fixed top-0 inset-x-0 z-50 transition-all duration-300"
       style={{ background: scrolled ? "rgba(255,255,255,0.96)" : "transparent", backdropFilter: scrolled ? "blur(16px)" : "none", borderBottom: scrolled ? "1px solid rgba(0,0,0,0.07)" : "none" }}>
-      <div className="max-w-6xl mx-auto px-6 h-[68px] flex items-center justify-between">
+      <div className="px-[7%] h-[68px] flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: DARK }}>
             <Camera size={15} color="#fff" strokeWidth={2} />
@@ -60,7 +60,7 @@ function Navbar() {
         </button>
       </div>
       {open && (
-        <div className="md:hidden border-t px-6 pb-6 flex flex-col gap-4" style={{ background: "rgba(255,255,255,0.98)", borderColor: "rgba(0,0,0,0.06)" }}>
+        <div className="md:hidden border-t px-[7%] pb-6 flex flex-col gap-4" style={{ background: "rgba(255,255,255,0.98)", borderColor: "rgba(0,0,0,0.06)" }}>
           {[["How it works","#how-it-works"],["Features","#features"],["Pricing","#pricing"],["Sign in","/login"]].map(([l,h])=>(
             <a key={l} href={h} onClick={()=>setOpen(false)} className="text-sm font-medium py-1" style={{ color: "rgba(26,19,16,0.65)" }}>{l}</a>
           ))}
@@ -192,7 +192,7 @@ function Hero() {
       {/* Subtle background pattern */}
       <div className="absolute inset-0 pointer-events-none" style={{ backgroundImage: "radial-gradient(circle at 20% 50%, rgba(196,151,58,0.06) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(196,151,58,0.04) 0%, transparent 40%)" }} />
 
-      <div className="max-w-6xl mx-auto px-6">
+      <div className="px-[7%]">
         <div className="grid lg:grid-cols-2 gap-16 items-center">
           {/* Left: Text */}
           <div>
@@ -377,8 +377,8 @@ function HowItWorks() {
     },
   ]
   return (
-    <section id="how-it-works" className="py-28 px-6" style={{ background: WHITE }}>
-      <div className="max-w-6xl mx-auto">
+    <section id="how-it-works" className="py-28" style={{ background: WHITE }}>
+      <div className="px-[7%]">
         <FadeUp className="text-center mb-20">
           <p className="text-[11px] font-bold tracking-widest uppercase mb-4" style={{ color: GOLD }}>How It Works</p>
           <h2 style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: "clamp(2.2rem,4vw,3.5rem)", fontWeight: 600, color: DARK, lineHeight: 1.1, letterSpacing: "-0.02em" }}>
@@ -424,8 +424,8 @@ function Stats() {
     { target: 50000, suffix: "+", label: "Photos Delivered", icon: Image },
   ]
   return (
-    <section style={{ background: DARK }} className="py-20 px-6">
-      <div className="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-10">
+    <section style={{ background: DARK }} className="py-20">
+      <div className="px-[7%] grid grid-cols-2 md:grid-cols-4 gap-10">
         {data.map((s, i) => (
           <FadeUp key={s.label} delay={i * 0.1} className="text-center">
             <div className="mb-3 flex justify-center">
@@ -458,8 +458,8 @@ function Features() {
     { icon: Lock, title: "Private Galleries", desc: "Each guest only sees their own photos. Nobody else's photos are ever shown or accessible.", color: "#F0FDF4", ic: "#16A34A" },
   ]
   return (
-    <section id="features" className="py-28 px-6" style={{ background: CREAM }}>
-      <div className="max-w-6xl mx-auto">
+    <section id="features" className="py-28" style={{ background: CREAM }}>
+      <div className="px-[7%]">
         <FadeUp className="text-center mb-16">
           <p className="text-[11px] font-bold tracking-widest uppercase mb-4" style={{ color: GOLD }}>Everything You Need</p>
           <h2 style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: "clamp(2.2rem,4vw,3.5rem)", fontWeight: 600, color: DARK, lineHeight: 1.1, letterSpacing: "-0.02em" }}>
@@ -496,8 +496,8 @@ function Testimonials() {
   ]
   const colors = ["linear-gradient(135deg,#C4973A,#E8C474)", "linear-gradient(135deg,#8B9DC3,#A5B4D4)", "linear-gradient(135deg,#A58B9D,#C3A5B4)"]
   return (
-    <section className="py-28 px-6" style={{ background: WHITE }}>
-      <div className="max-w-6xl mx-auto">
+    <section className="py-28" style={{ background: WHITE }}>
+      <div className="px-[7%]">
         <FadeUp className="text-center mb-16">
           <p className="text-[11px] font-bold tracking-widest uppercase mb-4" style={{ color: GOLD }}>Testimonials</p>
           <h2 style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: "clamp(2.2rem,4vw,3.5rem)", fontWeight: 600, color: DARK, lineHeight: 1.1, letterSpacing: "-0.02em" }}>
@@ -549,8 +549,8 @@ function Pricing() {
     },
   ]
   return (
-    <section id="pricing" className="py-28 px-6" style={{ background: CREAM }}>
-      <div className="max-w-4xl mx-auto">
+    <section id="pricing" className="py-28" style={{ background: CREAM }}>
+      <div className="px-[7%]">
         <FadeUp className="text-center mb-16">
           <p className="text-[11px] font-bold tracking-widest uppercase mb-4" style={{ color: GOLD }}>Pricing</p>
           <h2 style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: "clamp(2.2rem,4vw,3.5rem)", fontWeight: 600, color: DARK, lineHeight: 1.1, letterSpacing: "-0.02em" }}>
@@ -608,7 +608,7 @@ function Pricing() {
 // ─── Final CTA ────────────────────────────────────────────────────────────────
 function FinalCTA() {
   return (
-    <section className="relative py-32 px-6 overflow-hidden" style={{ background: DARK }}>
+    <section className="relative py-32 overflow-hidden" style={{ background: DARK }}>
       <div className="absolute inset-0 pointer-events-none" style={{ backgroundImage: `radial-gradient(ellipse 60% 50% at 50% 50%, rgba(196,151,58,0.1), transparent)` }} />
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ opacity: 0.04 }}>
         <div className="rounded-full" style={{ width: 600, height: 600, border: "1px solid #fff" }} />
@@ -645,8 +645,8 @@ function FinalCTA() {
 // ─── Footer ───────────────────────────────────────────────────────────────────
 function Footer() {
   return (
-    <footer className="px-6 py-12" style={{ background: "#0F0C0A", borderTop: "1px solid rgba(255,255,255,0.05)" }}>
-      <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+    <footer className="py-12" style={{ background: "#0F0C0A", borderTop: "1px solid rgba(255,255,255,0.05)" }}>
+      <div className="px-[7%] flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="flex items-center gap-2.5">
           <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "rgba(255,255,255,0.08)" }}>
             <Camera size={13} color="#fff" strokeWidth={2} />
