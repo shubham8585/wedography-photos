@@ -1,6 +1,6 @@
 "use client"
-import { useEffect, useState } from "react"
-import { useParams, useRouter } from "next/navigation"
+import { useEffect, useRef, useState } from "react"
+import { useParams } from "next/navigation"
 import Navbar from "@/components/layout/Navbar"
 
 interface EventPreview {
@@ -11,14 +11,24 @@ interface EventPreview {
   _count: { photos: number; members: number }
 }
 
+interface Photo {
+  id: string
+  s3Url: string
+  fileName: string
+}
+
 export default function JoinPage() {
   const { code } = useParams<{ code: string }>()
-  const router = useRouter()
   const [event, setEvent] = useState<EventPreview | null>(null)
   const [loading, setLoading] = useState(true)
-  const [joining, setJoining] = useState(false)
   const [error, setError] = useState("")
-  const [joined, setJoined] = useState(false)
+  const [step, setStep] = useState<"preview" | "selfie" | "results">("preview")
+  const [matching, setMatching] = useState(false)
+  const [photos, setPhotos] = useState<Photo[]>([])
+  const [matched, setMatched] = useState(false)
+  const [selfiePreview, setSelfiePreview] = useState<string | null>(null)
+  const [lightbox, setLightbox] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     fetch(`/api/events/join?code=${code}`)
@@ -30,29 +40,30 @@ export default function JoinPage() {
       .finally(() => setLoading(false))
   }, [code])
 
-  async function handleJoin() {
-    const token = localStorage.getItem("wp_token")
-    if (!token) {
-      // Save invite code and redirect to login
-      localStorage.setItem("wp_pending_invite", code)
-      router.push(`/login?redirect=/join/${code}`)
+  async function handleSelfie(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file || !event) return
+
+    setSelfiePreview(URL.createObjectURL(file))
+    setStep("selfie")
+    setMatching(true)
+    setError("")
+
+    const formData = new FormData()
+    formData.append("eventId", event.id)
+    formData.append("selfie", file)
+
+    const res = await fetch("/api/photos/match", { method: "POST", body: formData })
+    const data = await res.json()
+
+    setMatching(false)
+    if (!data.success) {
+      setError(data.error || "Could not detect face. Try a clearer photo.")
       return
     }
-
-    setJoining(true)
-    const res = await fetch("/api/events/join", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ inviteCode: code }),
-    })
-    const data = await res.json()
-    if (data.success) {
-      setJoined(true)
-      setTimeout(() => router.push(`/events/${data.data.eventId}`), 1500)
-    } else {
-      setError(data.error)
-    }
-    setJoining(false)
+    setPhotos(data.data)
+    setMatched(data.matched)
+    setStep("results")
   }
 
   if (loading) return (
@@ -74,42 +85,126 @@ export default function JoinPage() {
   return (
     <div className="min-h-screen" style={{ background: "var(--bg)" }}>
       <Navbar />
-      <div className="max-w-lg mx-auto px-6 py-20">
-        <div className="card p-10 text-center">
-          <div className="text-5xl mb-6">💍</div>
-          {joined ? (
-            <>
-              <h2 className="text-2xl font-bold mb-2" style={{ color: "var(--gold)" }}>You&apos;re in!</h2>
-              <p className="text-[var(--text-muted)] text-sm">Redirecting to your photos…</p>
-            </>
-          ) : (
-            <>
-              <h2 className="text-2xl font-bold mb-1">{event?.name}</h2>
-              <p className="text-[var(--text-muted)] text-sm mb-6">
-                {event && new Date(event.date).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}
-              </p>
-              {event?.description && (
-                <p className="text-sm mb-6 max-w-xs mx-auto">{event.description}</p>
-              )}
-              <div className="flex justify-center gap-8 mb-8">
-                <div>
-                  <div className="text-2xl font-bold" style={{ color: "var(--gold)" }}>{event?._count.photos}</div>
-                  <div className="text-xs text-[var(--text-muted)]">Photos</div>
-                </div>
-                <div>
-                  <div className="text-2xl font-bold" style={{ color: "var(--gold)" }}>{event?._count.members}</div>
-                  <div className="text-xs text-[var(--text-muted)]">Guests</div>
-                </div>
-              </div>
-              <button onClick={handleJoin} disabled={joining} className="btn-gold w-full py-3 text-sm font-semibold disabled:opacity-50">
-                {joining ? "Joining…" : "Join & View My Photos"}
-              </button>
-              <p className="text-xs text-[var(--text-muted)] mt-4">
-                You&apos;ll see only photos where your face appears
-              </p>
-            </>
-          )}
+
+      {/* Lightbox */}
+      {lightbox && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: "rgba(0,0,0,0.95)" }}
+          onClick={() => setLightbox(null)}>
+          <button className="absolute top-6 right-6 text-white text-2xl opacity-70 hover:opacity-100">✕</button>
+          <img src={lightbox} alt="Photo" className="max-h-[90vh] max-w-[90vw] object-contain rounded-lg" />
         </div>
+      )}
+
+      <div className="max-w-2xl mx-auto px-4 py-10">
+        {/* Event header */}
+        {event && (
+          <div className="text-center mb-8">
+            <div className="text-4xl mb-3">💍</div>
+            <h1 className="text-2xl font-bold">{event.name}</h1>
+            <p className="text-[var(--text-muted)] text-sm mt-1">
+              {new Date(event.date).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}
+            </p>
+            <div className="flex justify-center gap-8 mt-4">
+              <div>
+                <div className="text-xl font-bold" style={{ color: "var(--gold)" }}>{event._count.photos}</div>
+                <div className="text-xs text-[var(--text-muted)]">Photos</div>
+              </div>
+              <div>
+                <div className="text-xl font-bold" style={{ color: "var(--gold)" }}>{event._count.members}</div>
+                <div className="text-xs text-[var(--text-muted)]">Guests</div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Step: preview — take selfie */}
+        {step === "preview" && (
+          <div className="card p-8 text-center">
+            <div className="text-5xl mb-4">🤳</div>
+            <h2 className="text-xl font-bold mb-2">Find Your Photos</h2>
+            <p className="text-[var(--text-muted)] text-sm mb-6">
+              Upload a selfie — AI will instantly find all photos with your face.<br />
+              <span className="text-xs">No account needed.</span>
+            </p>
+            <input ref={fileRef} type="file" accept="image/*" capture="user" className="hidden" onChange={handleSelfie} />
+            <button onClick={() => fileRef.current?.click()} className="btn-gold w-full py-3 text-sm font-semibold">
+              📸 Upload My Selfie
+            </button>
+            <p className="text-xs text-[var(--text-muted)] mt-4">
+              Your selfie is only used to find your photos and is not stored.
+            </p>
+          </div>
+        )}
+
+        {/* Step: processing selfie */}
+        {step === "selfie" && (
+          <div className="card p-8 text-center">
+            {selfiePreview && (
+              <img src={selfiePreview} alt="Your selfie" className="w-24 h-24 rounded-full object-cover mx-auto mb-4 border-2" style={{ borderColor: "var(--gold)" }} />
+            )}
+            {matching ? (
+              <>
+                <div className="text-2xl mb-3">🔍</div>
+                <h2 className="text-lg font-semibold mb-1">Finding your photos…</h2>
+                <p className="text-[var(--text-muted)] text-sm">AI is scanning {event?._count.photos} photos</p>
+              </>
+            ) : error ? (
+              <>
+                <div className="text-2xl mb-3">⚠️</div>
+                <p className="text-sm mb-4" style={{ color: "#f87171" }}>{error}</p>
+                <button onClick={() => { setStep("preview"); setError(""); setSelfiePreview(null) }}
+                  className="btn-gold px-6 py-2 text-sm">Try Again</button>
+              </>
+            ) : null}
+          </div>
+        )}
+
+        {/* Step: results */}
+        {step === "results" && (
+          <div>
+            <div className="card p-6 text-center mb-6">
+              {selfiePreview && (
+                <img src={selfiePreview} alt="Your selfie" className="w-16 h-16 rounded-full object-cover mx-auto mb-3 border-2" style={{ borderColor: "var(--gold)" }} />
+              )}
+              {matched ? (
+                <>
+                  <h2 className="text-xl font-bold mb-1" style={{ color: "var(--gold)" }}>
+                    Found {photos.length} photo{photos.length !== 1 ? "s" : ""} with you! 🎉
+                  </h2>
+                  <p className="text-[var(--text-muted)] text-sm">Tap any photo to view full size</p>
+                </>
+              ) : (
+                <>
+                  <h2 className="text-lg font-bold mb-1">No matches found</h2>
+                  <p className="text-[var(--text-muted)] text-sm mb-3">
+                    Your face wasn&apos;t recognised yet. Showing all event photos instead.
+                  </p>
+                  <button onClick={() => { setStep("preview"); setSelfiePreview(null) }}
+                    className="btn-gold px-6 py-2 text-sm">Try Different Selfie</button>
+                </>
+              )}
+            </div>
+
+            {photos.length > 0 && (
+              <div className="columns-2 md:columns-3 gap-3 space-y-3">
+                {photos.map(photo => (
+                  <div key={photo.id} className="break-inside-avoid cursor-pointer group relative overflow-hidden rounded-lg"
+                    onClick={() => setLightbox(photo.s3Url)}>
+                    <img src={photo.s3Url} alt={photo.fileName}
+                      className="w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      loading="lazy" />
+                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-end p-2"
+                      style={{ background: "linear-gradient(to top, rgba(0,0,0,0.6), transparent)" }}>
+                      <a href={photo.s3Url} download={photo.fileName} onClick={e => e.stopPropagation()}
+                        className="text-white text-sm">⬇️</a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )

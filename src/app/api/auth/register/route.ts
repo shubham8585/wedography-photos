@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
 
     const passwordHash = await hashPassword(password)
     const user = await prisma.user.create({
-      data: { name, email, phone, passwordHash, role: role === "PHOTOGRAPHER" ? "PHOTOGRAPHER" : "GUEST" },
+      data: { name, email, phone: phone || null, passwordHash, role: role === "PHOTOGRAPHER" ? "PHOTOGRAPHER" : "GUEST" },
     })
 
     const token = signToken({ userId: user.id, role: user.role })
