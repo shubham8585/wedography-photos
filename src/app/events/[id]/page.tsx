@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import Navbar from "@/components/layout/Navbar"
+import { Upload, Link2, Download, Copy, Check, HardDriveDownload, X } from "lucide-react"
 
 interface Photo {
   id: string
@@ -56,6 +57,36 @@ export default function EventPage() {
   }
 
   const [uploadProgress, setUploadProgress] = useState({ done: 0, total: 0 })
+  const [driveModal, setDriveModal] = useState(false)
+  const [driveUrl, setDriveUrl] = useState("")
+  const [driveImporting, setDriveImporting] = useState(false)
+  const [driveResult, setDriveResult] = useState<{ imported: number; errors: number; total: number } | null>(null)
+  const [driveError, setDriveError] = useState("")
+
+  async function handleDriveImport() {
+    if (!driveUrl.trim()) return
+    const token = localStorage.getItem("wp_token")!
+    setDriveImporting(true)
+    setDriveError("")
+    setDriveResult(null)
+    try {
+      const res = await fetch("/api/photos/import-drive", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ eventId: id, driveFolderUrl: driveUrl.trim() }),
+      })
+      const data = await res.json()
+      if (data.success) {
+        setDriveResult(data.data)
+        fetchPhotos(token)
+      } else {
+        setDriveError(data.error ?? "Import failed")
+      }
+    } catch {
+      setDriveError("Network error — please try again")
+    }
+    setDriveImporting(false)
+  }
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files
@@ -115,6 +146,62 @@ export default function EventPage() {
     <div className="min-h-screen" style={{ background: "var(--bg)" }}>
       <Navbar />
 
+      {/* Google Drive Import Modal */}
+      {driveModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: "rgba(0,0,0,0.85)" }}
+          onClick={e => { if (e.target === e.currentTarget) setDriveModal(false) }}>
+          <div className="w-full max-w-md rounded-2xl p-8" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: "rgba(201,168,76,0.1)" }}>
+                  <HardDriveDownload size={18} style={{ color: "var(--gold)" }} />
+                </div>
+                <h2 className="font-semibold text-lg">Import from Google Drive</h2>
+              </div>
+              <button onClick={() => setDriveModal(false)} className="opacity-50 hover:opacity-100 transition-opacity">
+                <X size={20} />
+              </button>
+            </div>
+
+            <p className="text-sm mb-5" style={{ color: "var(--text-muted)" }}>
+              Paste a public Google Drive folder link. Make sure the folder is shared as{" "}
+              <strong className="text-white">"Anyone with the link can view"</strong>.
+            </p>
+
+            <input
+              type="url"
+              placeholder="https://drive.google.com/drive/folders/..."
+              value={driveUrl}
+              onChange={e => setDriveUrl(e.target.value)}
+              className="w-full px-4 py-3 rounded-xl text-sm mb-4"
+              style={{ background: "var(--surface2)", border: "1px solid var(--border)", color: "var(--text)" }}
+            />
+
+            {driveError && (
+              <div className="mb-4 px-4 py-3 rounded-xl text-sm" style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)", color: "#fca5a5" }}>
+                {driveError}
+              </div>
+            )}
+
+            {driveResult && (
+              <div className="mb-4 px-4 py-3 rounded-xl text-sm" style={{ background: "rgba(201,168,76,0.08)", border: "1px solid rgba(201,168,76,0.2)", color: "var(--gold)" }}>
+                Imported {driveResult.imported} of {driveResult.total} photos
+                {driveResult.errors > 0 && ` (${driveResult.errors} failed)`}
+              </div>
+            )}
+
+            <button
+              onClick={handleDriveImport}
+              disabled={driveImporting || !driveUrl.trim()}
+              className="btn-gold w-full py-3 text-sm disabled:opacity-50 flex items-center justify-center gap-2">
+              <HardDriveDownload size={15} />
+              {driveImporting ? "Importing photos… this may take a minute" : "Import Photos"}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Lightbox */}
       {lightbox && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
@@ -154,25 +241,33 @@ export default function EventPage() {
                 <>
                   <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={handleUpload} />
                   <button onClick={() => fileRef.current?.click()} disabled={uploading}
-                    className="btn-gold px-5 py-2.5 text-sm disabled:opacity-50">
-                    {uploading ? `Uploading ${uploadProgress.done}/${uploadProgress.total}…` : "📤 Upload Photos"}
+                    className="btn-gold px-5 py-2.5 text-sm disabled:opacity-50 flex items-center gap-2">
+                    <Upload size={15} />
+                    {uploading ? `Uploading ${uploadProgress.done}/${uploadProgress.total}…` : "Upload Photos"}
+                  </button>
+
+                  <button onClick={() => { setDriveModal(true); setDriveResult(null); setDriveError(""); setDriveUrl("") }}
+                    className="px-5 py-2.5 text-sm rounded-lg border transition-all flex items-center gap-2 hover:border-[var(--gold)]"
+                    style={{ borderColor: "var(--border)" }}>
+                    <HardDriveDownload size={15} style={{ color: "var(--gold)" }} />
+                    Import from Google Drive
                   </button>
                 </>
               )}
 
-              {/* Share invite link */}
               <button onClick={copyInviteLink}
-                className="px-5 py-2.5 text-sm rounded-lg border transition-all"
+                className="px-5 py-2.5 text-sm rounded-lg border transition-all flex items-center gap-2"
                 style={{ borderColor: "var(--border)", background: copied ? "var(--gold)" : "transparent", color: copied ? "#000" : "inherit" }}>
-                {copied ? "✓ Link Copied!" : "🔗 Copy Invite Link"}
+                {copied ? <Check size={15} /> : <Copy size={15} />}
+                {copied ? "Link Copied!" : "Copy Invite Link"}
               </button>
 
-              {/* Download my photos */}
               {photos.length > 0 && (
                 <button onClick={downloadAll} disabled={downloading}
-                  className="px-5 py-2.5 text-sm rounded-lg border transition-all disabled:opacity-50"
+                  className="px-5 py-2.5 text-sm rounded-lg border transition-all disabled:opacity-50 flex items-center gap-2"
                   style={{ borderColor: "var(--border)" }}>
-                  {downloading ? "Downloading…" : `⬇️ Download ${photos.length > 1 ? `All ${photos.length} Photos` : "Photo"}`}
+                  <Download size={15} />
+                  {downloading ? "Downloading…" : `Download All ${photos.length} Photos`}
                 </button>
               )}
             </div>
