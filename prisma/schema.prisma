@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String   @id @default(uuid())
+  name          String
+  email         String   @unique
+  phone         String?  @unique
+  passwordHash  String
+  role          Role     @default(GUEST)
+  selfieKey     String?  // S3 key for face registration selfie
+  faceId        String?  // AWS Rekognition face ID
+  createdAt     DateTime @default(now())
+
+  ownedEvents   Event[]  @relation("EventOwner")
+  memberships   EventMember[]
+  photos        Photo[]  @relation("UploadedBy")
+}
+
+model Event {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  date        DateTime
+  coverKey    String?  // S3 key for cover image
+  isPublic    Boolean  @default(false)
+  ownerId     String
+  createdAt   DateTime @default(now())
+
+  owner       User     @relation("EventOwner", fields: [ownerId], references: [id])
+  members     EventMember[]
+  photos      Photo[]
+}
+
+model EventMember {
+  id        String   @id @default(uuid())
+  eventId   String
+  userId    String
+  joinedAt  DateTime @default(now())
+
+  event     Event    @relation(fields: [eventId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([eventId, userId])
+}
+
+model Photo {
+  id           String   @id @default(uuid())
+  eventId      String
+  uploadedById String
+  s3Key        String   // S3 key for the photo
+  s3Url        String   // Public or presigned URL
+  fileName     String
+  fileSize     Int
+  processed    Boolean  @default(false) // face detection done?
+  createdAt    DateTime @default(now())
+
+  event        Event    @relation(fields: [eventId], references: [id])
+  uploadedBy   User     @relation("UploadedBy", fields: [uploadedById], references: [id])
+  faces        PhotoFace[]
+}
+
+model PhotoFace {
+  id          String  @id @default(uuid())
+  photoId     String
+  userId      String? // null if face not matched to any user
+  faceId      String  // AWS Rekognition face ID
+  confidence  Float
+
+  photo       Photo   @relation(fields: [photoId], references: [id])
+}
+
+enum Role {
+  PHOTOGRAPHER
+  GUEST
+  ADMIN
+}
