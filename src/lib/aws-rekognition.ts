@@ -51,7 +51,7 @@ export async function findPhotosByFace(selfieBuffer: Buffer): Promise<{ photoId:
     const result = await rekognition.send(new SearchFacesByImageCommand({
       CollectionId: COLLECTION_ID,
       Image: { Bytes: selfieBuffer },
-      FaceMatchThreshold: 80,
+      FaceMatchThreshold: 70,
       MaxFaces: 100,
     }))
     return (result.FaceMatches ?? [])

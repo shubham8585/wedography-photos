@@ -41,15 +41,16 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    // Index all faces in this photo into Rekognition (non-blocking)
-    indexFacesInPhoto(buffer, photo.id).then(async (faces) => {
+    // Index faces synchronously — Vercel kills background tasks after response
+    try {
+      const faces = await indexFacesInPhoto(buffer, photo.id)
       for (const face of faces) {
         await prisma.photoFace.create({
           data: { photoId: photo.id, faceId: face.faceId, confidence: face.confidence },
         })
       }
       await prisma.photo.update({ where: { id: photo.id }, data: { processed: true } })
-    }).catch(console.error)
+    } catch (e) { console.error("Face index error:", e) }
 
     uploaded.push(photo)
   }
