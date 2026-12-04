@@ -15,6 +15,23 @@ const rekognition = new RekognitionClient({
 
 const COLLECTION_ID = process.env.AWS_REKOGNITION_COLLECTION_ID!
 
+// Legacy: register a user's face by userId (used by faces/register route)
+export async function indexFace(imageBuffer: Buffer, userId: string): Promise<string | null> {
+  try {
+    const result = await rekognition.send(new IndexFacesCommand({
+      CollectionId: COLLECTION_ID,
+      Image: { Bytes: imageBuffer },
+      ExternalImageId: userId,
+      MaxFaces: 1,
+      DetectionAttributes: [],
+    }))
+    return result.FaceRecords?.[0]?.Face?.FaceId ?? null
+  } catch (e: any) {
+    if (e.name === "InvalidParameterException") return null
+    throw e
+  }
+}
+
 export async function createCollectionIfNotExists() {
   try {
     await rekognition.send(new CreateCollectionCommand({ CollectionId: COLLECTION_ID }))

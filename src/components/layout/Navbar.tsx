@@ -2,6 +2,7 @@
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
+import { Camera, LayoutDashboard, LogOut, LogIn, UserPlus } from "lucide-react"
 
 export default function Navbar() {
   const pathname = usePathname()
@@ -21,35 +22,37 @@ export default function Navbar() {
   }
 
   return (
-    <nav className="border-b border-[var(--border)] px-6 py-4 flex items-center justify-between sticky top-0 z-50" style={{ background: "var(--bg)" }}>
+    <nav className="sticky top-0 z-50 px-6 py-4 flex items-center justify-between"
+      style={{ background: "rgba(10,10,10,0.9)", backdropFilter: "blur(16px)", borderBottom: "1px solid rgba(201,168,76,0.1)" }}>
       <Link href="/" className="flex items-center gap-2 font-bold text-lg">
-        <span className="text-2xl">📸</span>
+        <Camera size={18} style={{ color: "var(--gold)" }} />
         <span style={{ color: "var(--gold)" }}>Wedography</span>
-        <span className="text-[var(--text-muted)] font-normal text-sm ml-1">Photos</span>
       </Link>
 
       <div className="flex items-center gap-4">
         {user ? (
           <>
-            <Link href="/dashboard" className="text-sm text-[var(--text-muted)] hover:text-white transition-colors">
-              Dashboard
+            <Link href="/dashboard" className="flex items-center gap-1.5 text-sm transition-colors hover:text-white" style={{ color: "rgba(255,255,255,0.5)" }}>
+              <LayoutDashboard size={15} />
+              <span className="hidden sm:inline">Dashboard</span>
             </Link>
-            <div className="flex items-center gap-3">
-              <span className="text-sm">
-                <span className="text-[var(--text-muted)]">Hi, </span>
-                <span className="font-medium">{user.name}</span>
-              </span>
-              <button onClick={logout} className="text-sm text-[var(--text-muted)] hover:text-white transition-colors">
-                Logout
-              </button>
-            </div>
+            <span className="text-sm hidden sm:block" style={{ color: "rgba(255,255,255,0.4)" }}>
+              {user.name.split(" ")[0]}
+            </span>
+            <button onClick={logout} className="flex items-center gap-1.5 text-sm transition-colors hover:text-white" style={{ color: "rgba(255,255,255,0.4)" }}>
+              <LogOut size={15} />
+              <span className="hidden sm:inline">Logout</span>
+            </button>
           </>
         ) : (
           <>
-            <Link href="/login" className="text-sm text-[var(--text-muted)] hover:text-white transition-colors">
+            <Link href="/login" className="flex items-center gap-1.5 text-sm transition-colors hover:text-white" style={{ color: "rgba(255,255,255,0.5)" }}>
+              <LogIn size={15} />
               Login
             </Link>
-            <Link href="/register" className="btn-gold text-sm px-4 py-2">
+            <Link href="/register" className="flex items-center gap-1.5 text-sm px-4 py-2 rounded-lg font-semibold transition-all hover:scale-105"
+              style={{ background: "linear-gradient(135deg, #C9A84C, #F0D078)", color: "#0a0a0a" }}>
+              <UserPlus size={15} />
               Sign Up
             </Link>
           </>
